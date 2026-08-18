@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>厚粲杯实验2</title>
+
+  <script src="https://unpkg.com/jspsych@7.3.4"></script>
+  <link href="https://unpkg.com/jspsych@7.3.4/css/jspsych.css" rel="stylesheet">
+  <script src="https://unpkg.com/@jspsych/plugin-html-button-response@1.1.3"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background-color: #f7f9fa;
+      padding: 10px;
+    }
+    .big-text {
+      font-size: 22px;
+      margin: 20px 0;
+      font-weight: bold;
+    }
+    .stimulus {
+      font-size: 42px;
+      margin: 30px 0;
+      font-weight: bold;
+    }
+    .pair-item {
+      font-size: 28px;
+      line-height: 1.8;
+      font-weight: bold;
+    }
+    .instruction {
+      font-size: 18px;
+      margin: 15px 0;
+      line-height: 1.6;
+    }
+    table {
+      margin: 12px auto;
+      border-collapse: collapse;
+      width: 100%;
+      max-width: 1500px;
+      font-size: 14px;
+      background: white;
+    }
+    th, td {
+      padding: 8px 6px;
+      border: 1px solid #ccc;
+      text-align: center;
+      word-break: break-word;
+      vertical-align: top;
+    }
+    th {
+      background-color: #eee;
+      font-weight: bold;
+    }
+    .jspsych-btn {
+      font-size: 20px !important;
+      padding: 12px 28px !important;
+      margin: 10px 8px !important;
+      border-radius: 8px !important;
+      background-color: #007aff !important;
+      color: white !important;
+      border: none !important;
+    }
+    #audio-status {
+      margin: 10px auto;
+      padding: 8px 12px;
+      max-width: 700px;
+      background: #fff8e1;
+      color: #8a6d3b;
+      border: 1px solid #ffe08a;
+      border-radius: 8px;
+      font-size: 14px;
+      display: inline-block;
+    }
+    .result-box {
+      max-width: 1500px;
+      margin: 0 auto;
+      overflow-x: auto;
+    }
+    .rest-box {
+      margin-top: 50px;
+      line-height: 1.8;
+    }
+    .rest-title {
+      font-size: 34px;
+      font-weight: bold;
+    }
+    .rest-text {
+      font-size: 22px;
+      margin-top: 15px;
+    }
+    .rest-countdown {
+      font-size: 74px;
+      font-weight: bold;
+      color: #ff0000;
+      margin-top: 24px;
+      animation: pulse 0.8s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    .scale-wrap, .survey-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      text-align: left;
+    }
+    .scale-item, .survey-item {
+      margin-bottom: 26px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #eee;
+    }
+    .scale-q, .survey-q {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      line-height: 1.6;
+    }
+    .likert-row, .option-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .likert-option, .option-card {
+      flex: 1;
+      min-width: 150px;
+      text-align: center;
+      background: #fafafa;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 10px 8px;
+    }
+    .likert-option label, .option-card label {
+      display: block;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+    .likert-option input, .option-card input {
+      transform: scale(1.2);
+      margin-right: 6px;
+      cursor: pointer;
+    }
+    .warn {
+      color: #d93025;
+      font-size: 16px;
+      margin-top: 12px;
+      text-align: center;
+      display: none;
+      font-weight: bold;
+    }
+    textarea, input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+      font-size: 16px;
+      padding: 10px 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      margin-top: 8px;
+      line-height: 1.6;
+    }
+    .small-note {
+      font-size: 14px;
+      color: #666;
+      margin-top: 6px;
+    }
+    .checkbox-list {
+      display: block;
+      margin-top: 8px;
+    }
+    .checkbox-list .option-card {
+      margin-bottom: 10px;
+      text-align: left;
+      min-width: unset;
+    }
+  </style>
+</head>
+<body>
+
+<div id="audio-status">音频状态：等待启动</div>
+
+<audio id="bgm" loop preload="auto" playsinline webkit-playsinline>
+  <source id="bgm-source" src="audio/bgm1.mp3" type="audio/mpeg">
+  您的浏览器不支持音频播放。
+</audio>
+
+<script>
+  const jsPsych = initJsPsych({
+    on_finish: function() {
+      document.body.innerHTML = buildFinalResultTable();
+    }
+  });
+
+  const bgm = document.getElementById('bgm');
+  const bgmSource = document.getElementById('bgm-source');
+  const audioStatus = document.getElementById('audio-status');
+
+  bgm.volume = 0.6;
+  bgm.muted = false;
+
+  let isAudioUnlocked = false;
+  let currentBGM = bgmSource.getAttribute('src') || 'audio/bgm1.mp3';
+  let currentScaleResponse = { q1: null, q2: null, q3: null, q4: null };
+  let currentPreSurveyResponse = {
+    habit: null,
+    study_types: '',
+    music_match_type: null,
+    music_match_detail: '',
+    focus_effect: null
+  };
+
+  function setAudioStatus(msg) {
+    audioStatus.textContent = "音频状态：" + msg;
+  }
+
+  async function forcePlayBGM() {
+    try {
+      if (!bgmSource.getAttribute('src')) return;
+      bgm.muted = false;
+      bgm.volume = 0.6;
+      const playPromise = bgm.play();
+      if (playPromise !== undefined) await playPromise;
+      isAudioUnlocked = true;
+      setAudioStatus("播放成功：" + bgmSource.getAttribute('src'));
+    } catch (error) {
+      isAudioUnlocked = false;
+      setAudioStatus("播放失败：" + error.name);
+    }
+  }
+
+  async function changeAndPlayBGM(audioPath) {
+    try {
+      bgm.pause();
+      bgmSource.src = audioPath;
+      bgm.load();
+      currentBGM = audioPath;
+      setTimeout(() => forcePlayBGM(), 100);
+    } catch (e) {
+      setAudioStatus("切歌出错");
+    }
+  }
+
+  function pauseBGM() {
+    try { bgm.pause(); } catch (e) {}
+  }
+
+  // 只解锁音频，不播放
+  function unlockAudioOnly() {
+    try {
+      const wasMuted = bgm.muted;
+      const oldTime = bgm.currentTime || 0;
+      bgm.muted = true;
+      const p = bgm.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          bgm.pause();
+          bgm.currentTime = oldTime;
+          bgm.muted = wasMuted;
+          isAudioUnlocked = true;
+          setAudioStatus("已完成音频解锁，等待正式实验开始");
+          window.removeEventListener('touchstart', unlockAudioOnly);
+          window.removeEventListener('click', unlockAudioOnly);
+        }).catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  window.addEventListener('touchstart', unlockAudioOnly, { passive: true });
+  window.addEventListener('click', unlockAudioOnly);
+
+  const audioFiles = [
+    'audio/bgm1.mp3',
+    'audio/bgm2.mp3',
+    'audio/bgm3.mp3',
+    'audio/bgm4.mp3',
+    'audio/bgm5.mp3'
+  ];
+
+  const latinSquare = [
+    [0, 1, 4, 2, 3],
+    [1, 2, 0, 3, 4],
+    [2, 3, 1, 4, 0],
+    [3, 4, 2, 0, 1],
+    [4, 0, 3, 1, 2]
+  ];
+
+  const groupIndex = Math.floor(Math.random() * latinSquare.length);
+  const bgmSequence = latinSquare[groupIndex].map(idx => audioFiles[idx]);
+
+  const config = {
+    pairStudyTime: 10000,
+    oddEvenISI: 1500,
+    numOddEvenTrials: 9,
+    numProbeTrials: 2,
+    restTime: 20000
+  };
+
+  const scaleLabels = ['非常不同意', '有点不同意', '中等', '有点同意', '非常同意'];
+  const preFocusLabels = ['完全不会', '比较不会', '一般', '比较会', '非常会'];
+
+  function generateRandomPairs() {
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const shuffled = [...letters].sort(() => Math.random() - 0.5);
+    return Array(4).fill().map((_, i) => [shuffled[i], shuffled[i + 4]]);
+  }
+
+  function mean(arr) {
+    if (!arr.length) return NaN;
+    return arr.reduce((a, b) => a + b, 0) / arr.length;
+  }
+
+  function std(arr) {
+    if (arr.length < 2) return NaN;
+    const m = mean(arr);
+    const v = mean(arr.map(x => Math.pow(x - m, 2)));
+    return Math.sqrt(v);
+  }
+
+  function variance(arr) {
+    if (arr.length < 2) return NaN;
+    const m = mean(arr);
+    return mean(arr.map(x => Math.pow(x - m, 2)));
+  }
+
+  function countErrorClusters(trials) {
+    let clusters = 0;
+    let run = 0;
+    for (const t of trials) {
+      const isError = (t.correct === false || t.correct === 0);
+      if (isError) {
+        run += 1;
+      } else {
+        if (run >= 2) clusters += 1;
+        run = 0;
+      }
+    }
+    if (run >= 2) clusters += 1;
+    return clusters;
+  }
+
+  function getTaskStatsByBlock(taskName, blockIndex) {
+    const trials = jsPsych.data.get().filter({ task: taskName, block: blockIndex }).values();
+    const validTrials = trials.filter(t => typeof t.correct === 'boolean' || typeof t.correct === 'number');
+    const rts = validTrials.map(t => t.rt).filter(rt => rt !== null && rt !== undefined && !isNaN(rt));
+    const correctCount = validTrials.filter(t => t.correct === true || t.correct === 1).length;
+    const totalCount = validTrials.length;
+
+    return {
+      total: totalCount,
+      correct: correctCount,
+      accuracy: totalCount ? ((correctCount / totalCount) * 100).toFixed(2) + '%' : 'N/A',
+      meanRT: rts.length ? Math.round(mean(rts)) + ' ms' : 'N/A',
+      sdRT: rts.length >= 2 ? Math.round(std(rts)) + ' ms' : 'N/A',
+      varRT: rts.length >= 2 ? Math.round(variance(rts)) + ' ms²' : 'N/A',
+      errorCluster: validTrials.length ? countErrorClusters(validTrials) : 'N/A'
+    };
+  }
+
+  function getScaleStats() {
+    const trials = jsPsych.data.get().filter({ task: 'subjective_scale' }).values();
+    const vals = trials.map(t => Number(t.total_score)).filter(v => !isNaN(v));
+    return {
+      meanTotal: vals.length ? mean(vals).toFixed(2) : 'N/A'
+    };
+  }
+
+  function buildPreSurveyHTML() {
+    return `
+      <div class="big-text">实验前问卷</div>
+      <div class="instruction">请先完成以下先验问卷，再进入正式实验。</div>
+
+      <div class="survey-wrap">
+        <div class="survey-item">
+          <div class="survey-q">1. 你是否有在学习时听音乐的习惯？</div>
+          <div class="option-row">
+            ${['从不', '偶尔', '有时', '经常', '只要学习就会听'].map((label, idx) => `
+              <div class="option-card">
+                <label>
+                  <input type="radio" name="pre_habit" value="${idx + 1}" data-label="${label}">
+                  ${label}
+                </label>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="survey-item">
+          <div class="survey-q">2. 你通常在进行哪些类型的学习任务时，会搭配背景声音？（可多选）</div>
+          <div class="checkbox-list">
+            ${[
+              '记忆型（如背单词）',
+              '思考型（如做数学题）',
+              '机械执行型（如练字）',
+              '阅读型（如看文献）',
+              '创作型（如写作文）'
+            ].map(label => `
+              <div class="option-card">
+                <label>
+                  <input type="checkbox" name="pre_study_types_multi" value="${label}">
+                  ${label}
+                </label>
+              </div>
+            `).join('')}
+            <div class="option-card">
+              <label>
+                <input type="checkbox" id="pre_study_types_other_chk" name="pre_study_types_multi" value="其他">
+                其他
+              </label>
+              <input type="text" id="pre_study_types_other_text" placeholder="请填写其他学习任务类型">
+            </div>
+          </div>
+          <div class="small-note">若第1题选择“从不”，本题可以不选；否则请至少选择一项。</div>
+        </div>
+
+        <div class="survey-item">
+          <div class="survey-q">3. 你在学特定东西的时候会听特定的音乐吗？</div>
+          <div class="option-row">
+            ${[
+              '会，我会根据学习内容选择不同音乐',
+              '有时会，但不固定',
+              '不会，基本都循环同一类歌单或非特定曲目'
+            ].map((label, idx) => `
+              <div class="option-card" style="min-width:220px;">
+                <label>
+                  <input type="radio" name="pre_music_match_type" value="${idx + 1}" data-label="${label}">
+                  ${label}
+                </label>
+              </div>
+            `).join('')}
+          </div>
+          <input type="text" id="pre_music_match_detail" placeholder="如愿意，可补充例子：学数学听轻音乐，背书听纯音乐等">
+        </div>
+
+        <div class="survey-item" style="border-bottom:none;">
+          <div class="survey-q">4. 你觉得在学习时听音乐会让你更专注吗？</div>
+          <div class="option-row">
+            ${preFocusLabels.map((label, idx) => `
+              <div class="option-card">
+                <label>
+                  <input type="radio" name="pre_focus_effect" value="${idx + 1}" data-label="${label}">
+                  ${label}
+                </label>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div id="pre-survey-warning" class="warn">请完成必答题后再提交。</div>
+
+        <div style="text-align:center; margin-top:20px;">
+          <button id="pre-survey-submit-btn" type="button" class="jspsych-btn">提交并进入实验</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindPreSurveyListeners() {
+    currentPreSurveyResponse = {
+      habit: null,
+      study_types: '',
+      music_match_type: null,
+      music_match_detail: '',
+      focus_effect: null
+    };
+
+    const hideWarning = () => {
+      const warning = document.getElementById('pre-survey-warning');
+      if (warning) warning.style.display = 'none';
+    };
+
+    const habitRadios = document.querySelectorAll('input[name="pre_habit"]');
+    habitRadios.forEach(radio => {
+      radio.addEventListener('change', function() {
+        currentPreSurveyResponse.habit = {
+          value: Number(this.value),
+          label: this.dataset.label || ''
+        };
+        hideWarning();
+      });
+    });
+
+    const musicMatchRadios = document.querySelectorAll('input[name="pre_music_match_type"]');
+    musicMatchRadios.forEach(radio => {
+      radio.addEventListener('change', function() {
+        currentPreSurveyResponse.music_match_type = {
+          value: Number(this.value),
+          label: this.dataset.label || ''
+        };
+        hideWarning();
+      });
+    });
+
+    const focusRadios = document.querySelectorAll('input[name="pre_focus_effect"]');
+    focusRadios.forEach(radio => {
+      radio.addEventListener('change', function() {
+        currentPreSurveyResponse.focus_effect = {
+          value: Number(this.value),
+          label: this.dataset.label || ''
+        };
+        hideWarning();
+      });
+    });
+
+    const detailEl = document.getElementById('pre_music_match_detail');
+    if (detailEl) {
+      detailEl.addEventListener('input', function() {
+        currentPreSurveyResponse.music_match_detail = this.value.trim();
+        hideWarning();
+      });
+    }
+
+    const multiChecks = document.querySelectorAll('input[name="pre_study_types_multi"]');
+    multiChecks.forEach(chk => {
+      chk.addEventListener('change', function() {
+        currentPreSurveyResponse.study_types = getPreStudyTypesSummary();
+        hideWarning();
+      });
+    });
+
+    const otherText = document.getElementById('pre_study_types_other_text');
+    if (otherText) {
+      otherText.addEventListener('input', function() {
+        currentPreSurveyResponse.study_types = getPreStudyTypesSummary();
+        hideWarning();
+      });
+    }
+  }
+
+  function getPreStudyTypesSummary() {
+    const checked = Array.from(document.querySelectorAll('input[name="pre_study_types_multi"]:checked')).map(el => el.value);
+    const otherChecked = document.getElementById('pre_study_types_other_chk')?.checked;
+    const otherText = document.getElementById('pre_study_types_other_text')?.value.trim() || '';
+
+    let result = checked.filter(v => v !== '其他');
+
+    if (otherChecked && otherText) {
+      result.push(`其他：${otherText}`);
+    } else if (otherChecked) {
+      result.push('其他');
+    }
+
+    return result.join('；');
+  }
+
+  function isPreSurveyComplete() {
+    if (!currentPreSurveyResponse.habit || !currentPreSurveyResponse.music_match_type || !currentPreSurveyResponse.focus_effect) {
+      return false;
+    }
+
+    const habitLabel = currentPreSurveyResponse.habit.label || '';
+    const checkedStudyTypes = Array.from(document.querySelectorAll('input[name="pre_study_types_multi"]:checked'));
+    const otherChecked = document.getElementById('pre_study_types_other_chk')?.checked;
+    const otherText = document.getElementById('pre_study_types_other_text')?.value.trim() || '';
+
+    if (habitLabel !== '从不' && checkedStudyTypes.length === 0) {
+      return false;
+    }
+
+    if (otherChecked && !otherText) {
+      return false;
+    }
+
+    return true;
+  }
+
+  function getCurrentPreSurveyResponses() {
+    if (!isPreSurveyComplete()) return null;
+
+    return {
+      pre_habit_value: currentPreSurveyResponse.habit.value,
+      pre_habit_label: currentPreSurveyResponse.habit.label,
+      pre_study_types: getPreStudyTypesSummary(),
+      pre_music_match_type_value: currentPreSurveyResponse.music_match_type.value,
+      pre_music_match_type_label: currentPreSurveyResponse.music_match_type.label,
+      pre_music_match_detail: currentPreSurveyResponse.music_match_detail || '',
+      pre_focus_effect_value: currentPreSurveyResponse.focus_effect.value,
+      pre_focus_effect_label: currentPreSurveyResponse.focus_effect.label
+    };
+  }
+
+  function buildSubjectiveScaleHTML() {
+    return `
+      <div class="big-text">主观量表</div>
+      <div class="instruction">请根据刚才这一轮所听到的音景，选择最符合您感受的选项。</div>
+
+      <div class="scale-wrap">
+        <div class="scale-item">
+          <div class="scale-q">1. 该音景有助于我集中注意力。</div>
+          <div class="likert-row">
+            ${scaleLabels.map((label, idx) => `
+              <div class="likert-option">
+                <label>
+                  <input type="radio" name="q1" value="${idx + 1}">
+                  ${label}
+                </label>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="scale-item">
+          <div class="scale-q">2. 该音景干扰了我的思考。</div>
+          <div class="likert-row">
+            ${scaleLabels.map((label, idx) => `
+              <div class="likert-option">
+                <label>
+                  <input type="radio" name="q2" value="${idx + 1}">
+                  ${label}
+                </label>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="scale-item">
+          <div class="scale-q">3. 我在该音景下感到舒适、不焦虑。</div>
+          <div class="likert-row">
+            ${scaleLabels.map((label, idx) => `
+              <div class="likert-option">
+                <label>
+                  <input type="radio" name="q3" value="${idx + 1}">
+                  ${label}
+                </label>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="scale-item" style="border-bottom:none;">
+          <div class="scale-q">4. 如果在工作和学习中让我选择，我会乐于选择这类音景作为背景音乐。</div>
+          <div class="likert-row">
+            ${scaleLabels.map((label, idx) => `
+              <div class="likert-option">
+                <label>
+                  <input type="radio" name="q4" value="${idx + 1}">
+                  ${label}
+                </label>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div id="scale-warning" class="warn">请完成全部 4 个题目后再提交。</div>
+
+        <div style="text-align:center; margin-top:20px;">
+          <button id="scale-submit-btn" type="button" class="jspsych-btn">提交量表</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindScaleListeners() {
+    currentScaleResponse = { q1: null, q2: null, q3: null, q4: null };
+
+    ['q1', 'q2', 'q3', 'q4'].forEach(name => {
+      const radios = document.querySelectorAll(`input[name="${name}"]`);
+      radios.forEach(radio => {
+        radio.addEventListener('change', function() {
+          currentScaleResponse[name] = Number(this.value);
+          const warning = document.getElementById('scale-warning');
+          if (warning) warning.style.display = 'none';
+        });
+      });
+    });
+  }
+
+  function isScaleComplete() {
+    const { q1, q2, q3, q4 } = currentScaleResponse;
+    return ![q1, q2, q3, q4].some(v => v === null || isNaN(v));
+  }
+
+  function getCurrentScaleResponses() {
+    const { q1, q2, q3, q4 } = currentScaleResponse;
+    if ([q1, q2, q3, q4].some(v => v === null || isNaN(v))) return null;
+
+    const q2_scored = -q2;
+    const total = q1 + q2_scored + q3 + q4;
+
+    return { q1, q2, q3, q4, q2_scored, total };
+  }
+
+  function buildRestPage() {
+    return `
+      <div class="rest-box">
+        <div class="rest-title">休息时间</div>
+        <div class="rest-text">请稍作休息，准备下一轮。</div>
+        <div id="rest-hint" class="rest-text" style="margin-top:30px;">休息中……</div>
+        <div id="rest-countdown" class="rest-countdown" style="display:none;">5</div>
+      </div>
+    `;
+  }
+
+  function buildFinalResultTable() {
+    let oddRows = '';
+    let pairRows = '';
+    let scaleRows = '';
+
+    const preTrial = jsPsych.data.get().filter({ task: 'pre_survey' }).values()[0];
+
+    for (let block = 1; block <= 5; block++) {
+      const oddStats = getTaskStatsByBlock('odd_even', block);
+      const pairStats = getTaskStatsByBlock('pair_test', block);
+      const scaleTrial = jsPsych.data.get().filter({ task: 'subjective_scale', block: block }).values()[0];
+      const pairTrials = jsPsych.data.get().filter({ task: 'pair_test', block: block }).values();
+
+      const errorTrials = pairTrials.filter(t => t.correct === false || t.correct === 0);
+      const errorDetail = errorTrials.length
+        ? errorTrials.map(t => `${t.probe_pair || ''}｜${t.pair_direction || ''}｜错误`).join('<br>')
+        : '无';
+
+      oddRows += `
+        <tr>
+          <td>第 ${block} 轮</td>
+          <td>${oddStats.total}</td>
+          <td>${oddStats.correct}</td>
+          <td>${oddStats.accuracy}</td>
+          <td>${oddStats.meanRT}</td>
+          <td>${oddStats.sdRT}</td>
+          <td>${oddStats.varRT}</td>
+          <td>${oddStats.errorCluster}</td>
+        </tr>
+      `;
+
+      pairRows += `
+        <tr>
+          <td>第 ${block} 轮</td>
+          <td>${pairStats.total}</td>
+          <td>${pairStats.correct}</td>
+          <td>${pairStats.accuracy}</td>
+          <td>${pairStats.meanRT}</td>
+          <td>${pairStats.sdRT}</td>
+          <td>${pairStats.varRT}</td>
+          <td>${pairStats.errorCluster}</td>
+          <td>${errorDetail}</td>
+        </tr>
+      `;
+
+      scaleRows += `
+        <tr>
+          <td>第 ${block} 轮</td>
+          <td>${scaleTrial && !isNaN(Number(scaleTrial.total_score)) ? Number(scaleTrial.total_score) : 'N/A'}</td>
+          <td>${scaleTrial ? scaleTrial.bgm : 'N/A'}</td>
+        </tr>
+      `;
+    }
+
+    const scaleStats = getScaleStats();
+
+    return `
+      <div class="big-text">实验结果汇总</div>
+      <div class="result-box">
+
+        <h3>先验问卷</h3>
+        <table>
+          <tr>
+            <th>问题</th>
+            <th>回答</th>
+          </tr>
+          <tr>
+            <td>你是否有在学习时听音乐的习惯</td>
+            <td>${preTrial ? (preTrial.pre_habit_label || 'N/A') : 'N/A'}</td>
+          </tr>
+          <tr>
+            <td>你通常在进行哪些类型的学习任务时，会搭配背景声音</td>
+            <td>${preTrial ? (preTrial.pre_study_types || 'N/A') : 'N/A'}</td>
+          </tr>
+          <tr>
+            <td>你在学特定东西的时候会听特定的音乐吗</td>
+            <td>
+              ${preTrial ? (preTrial.pre_music_match_type_label || 'N/A') : 'N/A'}
+              ${preTrial && preTrial.pre_music_match_detail ? `<br>补充：${preTrial.pre_music_match_detail}` : ''}
+            </td>
+          </tr>
+          <tr>
+            <td>你觉得在学习时听音乐会让你更专注吗</td>
+            <td>${preTrial ? (preTrial.pre_focus_effect_label || 'N/A') : 'N/A'}</td>
+          </tr>
+        </table>
+
+        <h3 style="margin-top:30px;">奇偶数任务（分轮统计）</h3>
+        <table>
+          <tr>
+            <th>轮次</th>
+            <th>总试次数</th>
+            <th>正确数</th>
+            <th>正确率</th>
+            <th>平均反应时间</th>
+            <th>反应时间标准差</th>
+            <th>反应时间方差</th>
+            <th>错误聚集</th>
+          </tr>
+          ${oddRows}
+        </table>
+
+        <h3 style="margin-top:30px;">配对任务（分轮统计）</h3>
+        <table>
+          <tr>
+            <th>轮次</th>
+            <th>总试次数</th>
+            <th>正确数</th>
+            <th>正确率</th>
+            <th>平均反应时间</th>
+            <th>反应时间标准差</th>
+            <th>反应时间方差</th>
+            <th>错误聚集</th>
+            <th>错误情况</th>
+          </tr>
+          ${pairRows}
+        </table>
+
+        <h3 style="margin-top:30px;">主观量表（分轮总分）</h3>
+        <table>
+          <tr>
+            <th>轮次</th>
+            <th>总分</th>
+            <th>使用的BGM</th>
+          </tr>
+          ${scaleRows}
+        </table>
+
+        <h3 style="margin-top:30px;">主观量表平均总分汇总</h3>
+        <table>
+          <tr>
+            <th>指标</th>
+            <th>数值</th>
+          </tr>
+          <tr>
+            <td>平均总分</td>
+            <td>${scaleStats.meanTotal}</td>
+          </tr>
+        </table>
+      </div>
+    `;
+  }
+
+  function escapeCSV(value) {
+    if (value === null || value === undefined) return '';
+    const str = String(value).replace(/"/g, '""');
+    return `"${str}"`;
+  }
+
+  function downloadCSV(filename, content) {
+    const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function buildSummaryCSV() {
+    let rows = [];
+    const preTrial = jsPsych.data.get().filter({ task: 'pre_survey' }).values()[0];
+
+    rows.push(['实验结果汇总']);
+    rows.push([]);
+
+    rows.push(['先验问卷']);
+    rows.push(['问题', '回答']);
+    rows.push(['你是否有在学习时听音乐的习惯', preTrial ? (preTrial.pre_habit_label || 'N/A') : 'N/A']);
+    rows.push(['你通常在进行哪些类型的学习任务时，会搭配背景声音', preTrial ? (preTrial.pre_study_types || 'N/A') : 'N/A']);
+    rows.push([
+      '你在学特定东西的时候会听特定的音乐吗',
+      preTrial
+        ? `${preTrial.pre_music_match_type_label || 'N/A'}${preTrial.pre_music_match_detail ? '；补充：' + preTrial.pre_music_match_detail : ''}`
+        : 'N/A'
+    ]);
+    rows.push(['你觉得在学习时听音乐会让你更专注吗', preTrial ? (preTrial.pre_focus_effect_label || 'N/A') : 'N/A']);
+
+    rows.push([]);
+    rows.push(['奇偶数任务（分轮统计）']);
+    rows.push(['轮次', '总试次数', '正确数', '正确率', '平均反应时间', '反应时间标准差', '反应时间方差', '错误聚集']);
+
+    for (let block = 1; block <= 5; block++) {
+      const oddStats = getTaskStatsByBlock('odd_even', block);
+      rows.push([
+        `第 ${block} 轮`,
+        oddStats.total,
+        oddStats.correct,
+        oddStats.accuracy,
+        oddStats.meanRT,
+        oddStats.sdRT,
+        oddStats.varRT,
+        oddStats.errorCluster
+      ]);
+    }
+
+    rows.push([]);
+    rows.push(['配对任务（分轮统计）']);
+    rows.push(['轮次', '总试次数', '正确数', '正确率', '平均反应时间', '反应时间标准差', '反应时间方差', '错误聚集', '错误情况']);
+
+    for (let block = 1; block <= 5; block++) {
+      const pairStats = getTaskStatsByBlock('pair_test', block);
+      const pairTrials = jsPsych.data.get().filter({ task: 'pair_test', block: block }).values();
+      const errorTrials = pairTrials.filter(t => t.correct === false || t.correct === 0);
+      const errorDetail = errorTrials.length
+        ? errorTrials.map(t => `${t.probe_pair || ''}|${t.pair_direction || ''}|错误`).join('; ')
+        : '无';
+
+      rows.push([
+        `第 ${block} 轮`,
+        pairStats.total,
+        pairStats.correct,
+        pairStats.accuracy,
+        pairStats.meanRT,
+        pairStats.sdRT,
+        pairStats.varRT,
+        pairStats.errorCluster,
+        errorDetail
+      ]);
+    }
+
+    rows.push([]);
+    rows.push(['主观量表（分轮总分）']);
+    rows.push(['轮次', '总分', '使用的BGM']);
+
+    for (let block = 1; block <= 5; block++) {
+      const scaleTrial = jsPsych.data.get().filter({ task: 'subjective_scale', block: block }).values()[0];
+      rows.push([
+        `第 ${block} 轮`,
+        scaleTrial && !isNaN(Number(scaleTrial.total_score)) ? Number(scaleTrial.total_score) : 'N/A',
+        scaleTrial ? scaleTrial.bgm : 'N/A'
+      ]);
+    }
+
+    const scaleStats = getScaleStats();
+    rows.push([]);
+    rows.push(['主观量表平均总分汇总']);
+    rows.push(['指标', '数值']);
+    rows.push(['平均总分', scaleStats.meanTotal]);
+
+    return rows.map(row => row.map(escapeCSV).join(',')).join('\n');
+  }
+
+  function buildRawDataCSV() {
+    const allData = jsPsych.data.get().values();
+
+    const headers = [
+      'trial_index',
+      'time_elapsed',
+      'task',
+      'block',
+      'group_index',
+      'bgm',
+      'stimulus',
+      'response',
+      'rt',
+      'correct',
+      'correct_choice',
+      'correct_label',
+      'response_label',
+      'number',
+      'is_match',
+      'pair_direction',
+      'probe_pair',
+      'q1',
+      'q2',
+      'q3',
+      'q4',
+      'q2_scored',
+      'total_score',
+      'pre_habit_value',
+      'pre_habit_label',
+      'pre_study_types',
+      'pre_music_match_type_value',
+      'pre_music_match_type_label',
+      'pre_music_match_detail',
+      'pre_focus_effect_value',
+      'pre_focus_effect_label'
+    ];
+
+    const rows = [headers];
+
+    allData.forEach(trial => {
+      rows.push([
+        trial.trial_index ?? '',
+        trial.time_elapsed ?? '',
+        trial.task ?? '',
+        trial.block ?? '',
+        trial.group_index ?? '',
+        trial.bgm ?? '',
+        typeof trial.stimulus === 'string'
+          ? trial.stimulus.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+          : '',
+        trial.response ?? '',
+        trial.rt ?? '',
+        trial.correct ?? '',
+        trial.correct_choice ?? '',
+        trial.correct_label ?? '',
+        trial.response_label ?? '',
+        trial.number ?? '',
+        trial.is_match ?? '',
+        trial.pair_direction ?? '',
+        trial.probe_pair ?? '',
+        trial.q1 ?? '',
+        trial.q2 ?? '',
+        trial.q3 ?? '',
+        trial.q4 ?? '',
+        trial.q2_scored ?? '',
+        trial.total_score ?? '',
+        trial.pre_habit_value ?? '',
+        trial.pre_habit_label ?? '',
+        trial.pre_study_types ?? '',
+        trial.pre_music_match_type_value ?? '',
+        trial.pre_music_match_type_label ?? '',
+        trial.pre_music_match_detail ?? '',
+        trial.pre_focus_effect_value ?? '',
+        trial.pre_focus_effect_label ?? ''
+      ]);
+    });
+
+    return rows.map(row => row.map(escapeCSV).join(',')).join('\n');
+  }
+
+  const timeline = [];
+
+  timeline.push({
+    type: jsPsychHtmlButtonResponse,
+    stimulus: `
+      <div class="big-text">欢迎参加本实验</div>
+      <p class="instruction">请确保<b>解除手机静音模式</b>（关闭静音开关/调高媒体音量）。</p>
+      <p class="instruction">实验开始前，需要先填写一个简短问卷。</p>
+      <p class="instruction" style="color:#666;font-size:14px;">正式实验开始后才会播放声音。</p>
+    `,
+    choices: ['进入先验问卷'],
+    on_finish: function() {
+      jsPsych.data.addProperties({ group_index: groupIndex + 1 });
+      pauseBGM();
+      setAudioStatus("等待先验问卷完成");
+    }
+  });
+
+  timeline.push({
+    type: jsPsychHtmlButtonResponse,
+    stimulus: function() {
+      return buildPreSurveyHTML();
+    },
+    choices: [],
+    on_load: function() {
+      pauseBGM();
+      setAudioStatus("先验问卷阶段，不播放音乐");
+      bindPreSurveyListeners();
+
+      const btn = document.getElementById('pre-survey-submit-btn');
+      const warning = document.getElementById('pre-survey-warning');
+
+      if (btn) {
+        btn.addEventListener('click', function() {
+          if (!isPreSurveyComplete()) {
+            if (warning) warning.style.display = 'block';
+            return;
+          }
+
+          const responses = getCurrentPreSurveyResponses();
+
+          jsPsych.finishTrial({
+            task: 'pre_survey',
+            group_index: groupIndex + 1,
+            pre_habit_value: responses.pre_habit_value,
+            pre_habit_label: responses.pre_habit_label,
+            pre_study_types: responses.pre_study_types,
+            pre_music_match_type_value: responses.pre_music_match_type_value,
+            pre_music_match_type_label: responses.pre_music_match_type_label,
+            pre_music_match_detail: responses.pre_music_match_detail,
+            pre_focus_effect_value: responses.pre_focus_effect_value,
+            pre_focus_effect_label: responses.pre_focus_effect_label
+          });
+        });
+      }
+    }
+  });
+
+  timeline.push({
+    type: jsPsychHtmlButtonResponse,
+    stimulus: `
+      <div class="big-text">先验问卷已完成</div>
+      <p class="instruction">接下来进入正式实验。</p>
+      <p class="instruction">您需要连续完成 <b>5 轮</b>测试。</p>
+    `,
+    choices: ['开始第 1 轮实验'],
+    on_finish: function() {
+      setTimeout(() => changeAndPlayBGM(bgmSequence[0]), 200);
+    }
+  });
+
+  for (let block = 0; block < 5; block++) {
+    const thisBGM = bgmSequence[block];
+
+    timeline.push({
+      type: jsPsychHtmlButtonResponse,
+      stimulus: `<div class="big-text">第 ${block + 1} / 5 轮实验</div><p class="instruction">点击下方按钮开始本轮学习。</p>`,
+      choices: ['进入本轮'],
+      on_load: function() {
+        changeAndPlayBGM(thisBGM);
+      }
+    });
+
+    const pairs = generateRandomPairs();
+
+    timeline.push({
+      type: jsPsychHtmlButtonResponse,
+      stimulus: function() {
+        return `
+          <div class="instruction">【第 ${block + 1} 轮】请记住下面的字母配对关系：</div>
+          <div style="margin: 20px 0;">
+            ${pairs.map(p => `<div class="pair-item">${p[0]} = ${p[1]}</div>`).join('')}
+          </div>
+        `;
+      },
+      choices: [],
+      trial_duration: config.pairStudyTime,
+      data: {
+        task: 'pair_learning',
+        block: block + 1,
+        group_index: groupIndex + 1,
+        bgm: thisBGM
+      }
+    });
+
+    timeline.push({
+      type: jsPsychHtmlButtonResponse,
+      stimulus: `<div class="instruction"><h3>奇偶数判断任务</h3><p>数字出现时，请快速点击下方按钮：</p></div>`,
+      choices: ['准备好了']
+    });
+
+    for (let i = 0; i < config.numOddEvenTrials; i++) {
+      const num = Math.floor(Math.random() * 99) + 1;
+      const isOdd = num % 2 !== 0;
+
+      timeline.push({
+        type: jsPsychHtmlButtonResponse,
+        stimulus: `<div class="stimulus">${num}</div>`,
+        choices: ['奇数', '偶数'],
+        trial_duration: config.oddEvenISI,
+        data: {
+          task: 'odd_even',
+          block: block + 1,
+          group_index: groupIndex + 1,
+          bgm: thisBGM,
+          number: num,
+          correct_choice: isOdd ? 0 : 1
+        },
+        on_finish: function(data) {
+          data.correct = (data.response === data.correct_choice);
+        }
+      });
+    }
+
+    timeline.push({
+      type: jsPsychHtmlButtonResponse,
+      stimulus: '<div class="instruction"><h3>字母配对测试</h3><p>判断显示的字母配对是否与之前学习的一致：</p></div>',
+      choices: ['准备好了']
+    });
+
+    for (let i = 0; i < config.numProbeTrials; i++) {
+      const basePair = pairs[Math.floor(Math.random() * pairs.length)];
+      const isForward = Math.random() < 0.5;
+      const isMatch = Math.random() < 0.5;
+      let probePair;
+
+      if (isMatch) {
+        probePair = isForward ? [basePair[0], basePair[1]] : [basePair[1], basePair[0]];
+      } else {
+        const otherPairs = pairs.filter(p => p !== basePair);
+        const randomOtherPair = otherPairs[Math.floor(Math.random() * otherPairs.length)];
+        probePair = isForward ? [basePair[0], randomOtherPair[1]] : [randomOtherPair[1], basePair[0]];
+      }
+
+      const direction = isForward ? '前对后' : '后对前';
+
+      timeline.push({
+        type: jsPsychHtmlButtonResponse,
+        stimulus: `<div class="stimulus">${probePair[0]} - ${probePair[1]}</div>`,
+        choices: ['一致', '不一致'],
+        trial_duration: 5000,
+        data: {
+          task: 'pair_test',
+          block: block + 1,
+          group_index: groupIndex + 1,
+          bgm: thisBGM,
+          is_match: isMatch,
+          pair_direction: direction,
+          probe_pair: `${probePair[0]}-${probePair[1]}`,
+          correct_choice: isMatch ? 0 : 1
+        },
+        on_finish: function(data) {
+          data.correct = (data.response === data.correct_choice);
+          data.response_label = data.response === 0 ? '一致' : data.response === 1 ? '不一致' : '未作答';
+          data.correct_label = data.correct_choice === 0 ? '一致' : '不一致';
+        }
+      });
+    }
+
+    timeline.push({
+      type: jsPsychHtmlButtonResponse,
+      stimulus: `
+        <div class="big-text">第 ${block + 1} 轮完成！</div>
+        <p class="instruction">请先填写本轮的主观量表，填写时不播放音乐。</p>
+      `,
+      choices: ['填写主观量表'],
+      on_load: function() {
+        pauseBGM();
+      }
+    });
+
+    timeline.push({
+      type: jsPsychHtmlButtonResponse,
+      stimulus: function() {
+        return buildSubjectiveScaleHTML();
+      },
+      choices: [],
+      on_load: function() {
+        pauseBGM();
+        bindScaleListeners();
+
+        const btn = document.getElementById('scale-submit-btn');
+        const warning = document.getElementById('scale-warning');
+
+        if (btn) {
+          btn.addEventListener('click', function() {
+            if (!isScaleComplete()) {
+              if (warning) warning.style.display = 'block';
+              return;
+            }
+
+            const responses = getCurrentScaleResponses();
+
+            jsPsych.finishTrial({
+              task: 'subjective_scale',
+              block: block + 1,
+              group_index: groupIndex + 1,
+              bgm: thisBGM,
+              q1: responses.q1,
+              q2: responses.q2,
+              q3: responses.q3,
+              q4: responses.q4,
+              q2_scored: responses.q2_scored,
+              total_score: responses.total
+            });
+          });
+        }
+      }
+    });
+
+    if (block < 4) {
+      timeline.push({
+        type: jsPsychHtmlButtonResponse,
+        stimulus: buildRestPage(),
+        choices: [],
+        trial_duration: config.restTime,
+        on_load: function(display_element) {
+          pauseBGM();
+
+          const hintEl = display_element.querySelector('#rest-hint');
+          const countEl = display_element.querySelector('#rest-countdown');
+
+          let left = 20;
+
+          const timer = setInterval(() => {
+            left--;
+
+            if (left > 5) {
+              hintEl.style.display = 'block';
+              countEl.style.display = 'none';
+            } else if (left > 0) {
+              hintEl.style.display = 'none';
+              countEl.style.display = 'block';
+              countEl.textContent = left;
+            }
+
+            if (left <= 0) {
+              clearInterval(timer);
+            }
+          }, 1000);
+        },
+        on_finish: function() {
+          changeAndPlayBGM(bgmSequence[block + 1]);
+        }
+      });
+    }
+  }
+
+  timeline.push({
+    type: jsPsychHtmlButtonResponse,
+    stimulus: function() {
+      pauseBGM();
+      return `
+        <div class="big-text">谢谢参与！</div>
+        <p class="instruction">实验已全部完成。</p>
+        <p class="instruction">请点击“获取结果”查看最终汇总表格。</p>
+      `;
+    },
+    choices: ['获取结果']
+  });
+
+  timeline.push({
+    type: jsPsychHtmlButtonResponse,
+    stimulus: function() {
+      return buildFinalResultTable();
+    },
+    choices: ['结束并保存结果'],
+    on_finish: function() {
+      const timestamp = Date.now();
+
+      const summaryCSV = buildSummaryCSV();
+      const rawCSV = buildRawDataCSV();
+
+      downloadCSV(`exp_summary_group${groupIndex + 1}_${timestamp}.csv`, summaryCSV);
+
+      setTimeout(() => {
+        downloadCSV(`exp_raw_group${groupIndex + 1}_${timestamp}.csv`, rawCSV);
+      }, 300);
+    }
+  });
+
+  jsPsych.run(timeline);
+</script>
+</body>
+</html>
